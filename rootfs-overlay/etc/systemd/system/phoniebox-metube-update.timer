@@ -1,0 +1,14 @@
+[Unit]
+Description=Daily idle-time auto-update check for MeTube
+
+[Timer]
+# Check daily, but at a random offset so a fleet of boxes does not
+# hammer ghcr.io at the same second.
+OnBootSec=30min
+OnUnitActiveSec=24h
+RandomizedDelaySec=2h
+# Run shortly after boot if a scheduled run was missed (box was off).
+Persistent=true
+
+[Install]
+WantedBy=timers.target

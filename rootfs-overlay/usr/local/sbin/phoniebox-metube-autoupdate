@@ -1,0 +1,80 @@
+#!/bin/bash
+# Auto-update the MeTube Docker image when the Phoniebox is idle.
+#
+# Runs from phoniebox-metube-update.timer (daily, randomized delay,
+# Persistent=true). Updates only when BOTH:
+#   1. MPD is not playing anything (idle Phoniebox), and
+#   2. MeTube reports no active downloads (restart would kill them).
+# If a new image is pulled, the container is recreated; MeTube's state
+# and the music library live in bind mounts, so nothing is lost.
+set -u
+
+COMPOSE_DIR=/opt/phoniebox-metube
+COMPOSE_FILE=$COMPOSE_DIR/docker-compose.yml
+STATE_FILE=/var/lib/phoniebox-metube/last-pull-image
+LOCK_FILE=/run/phoniebox-metube-autoupdate.lock
+
+log() { logger -t phoniebox-metube-autoupdate -- "$*"; }
+
+exec 9>"$LOCK_FILE"
+flock -n 9 || exit 0
+
+# Guard: the stack must exist (first boot creates the dirs via the
+# metube service; do not race it).
+[ -f "$COMPOSE_FILE" ] || exit 0
+
+compose() {
+    docker compose -f "$COMPOSE_FILE" "$@"
+}
+
+# 1. Phoniebox must be idle: mpc reports [playing] only while a track
+#    is playing. If MPD is unreachable, treat as idle (MeTube update
+#    must not be blocked by a stopped jukebox).
+if command -v mpc >/dev/null 2>&1; then
+    state=$(mpc status 2>/dev/null | head -1) || state=""
+    case "$state" in
+        *playing*)
+            log "MPD is playing, skipping auto-update"
+            exit 0
+            ;;
+    esac
+fi
+
+# 2. MeTube must have no active downloads: the API serves JSON at
+#    http://localhost:8081/api/state with a queue[] and downloadcount.
+if ! api=$(curl -fsS --max-time 5 http://127.0.0.1:8081/api/state 2>/dev/null); then
+    log "MeTube API unreachable, skipping auto-update"
+    exit 0
+fi
+active=$(printf '%s' "$api" | python3 -c \
+    'import json,sys; print(json.load(sys.stdin).get("downloadcount", 0))' \
+    2>/dev/null || echo 1)
+if [ "${active:-1}" != "0" ]; then
+    log "MeTube has $active active download(s), skipping auto-update"
+    exit 0
+fi
+
+# Pull (also refreshes the index, so a failed pull simply retries next
+# day). Never let a failed update touch the running container.
+if ! out=$(compose pull 2>&1); then
+    log "docker compose pull failed: $out"
+    exit 1
+fi
+
+# Only recreate when the image actually changed.
+image_id=$(docker image inspect ghcr.io/alexta69/metube --format '{{.Id}}' 2>/dev/null)
+prev=""
+[ -f "$STATE_FILE" ] && prev=$(cat "$STATE_FILE")
+if [ -n "$image_id" ] && [ "$image_id" = "$prev" ]; then
+    log "MeTube image unchanged"
+    exit 0
+fi
+
+log "New MeTube image pulled ($image_id), recreating container"
+if ! compose up -d 2>&1; then
+    log "docker compose up failed, keeping previous state file"
+    exit 1
+fi
+mkdir -p "$(dirname "$STATE_FILE")"
+printf '%s\n' "$image_id" > "$STATE_FILE"
+log "MeTube updated successfully"

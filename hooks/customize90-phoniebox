@@ -39,6 +39,10 @@ chroot "$ROOTFS" systemctl enable phoniebox-expand-rootfs.service
 chroot "$ROOTFS" systemctl enable docker.service
 chroot "$ROOTFS" systemctl enable phoniebox-metube.service
 
+# Daily idle-time auto-update of the MeTube image (checks that the
+# jukebox is not playing and MeTube has no active downloads first).
+chroot "$ROOTFS" systemctl enable phoniebox-metube-update.timer
+
 cat > "$ROOTFS/etc/phoniebox-image/README" <<'EOF'
 Phoniebox image first-boot flow
 ===============================

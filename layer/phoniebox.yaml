@@ -22,6 +22,7 @@ mmdebstrap:
     - rsync
     - sudo
     - wget
+    - curl
     - docker.io
   customize-hooks:
     # ------------------------------------------------------------------

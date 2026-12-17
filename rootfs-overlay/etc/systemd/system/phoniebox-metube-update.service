@@ -1,0 +1,11 @@
+[Unit]
+Description=Auto-update MeTube Docker image when the Phoniebox is idle
+# Only meaningful once the MeTube stack exists.
+ConditionPathExists=/opt/phoniebox-metube/docker-compose.yml
+Requires=docker.service
+After=docker.service NetworkManager.service phoniebox-firstboot.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/phoniebox-metube-autoupdate
+Nice=10

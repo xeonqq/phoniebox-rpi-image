@@ -195,3 +195,21 @@ docker compose up -d
 downloaded library and MeTube config live outside the container
 (`/home/phoniebox/RPi-Jukebox-RFID/shared/audiofolders` and
 `/home/phoniebox/metube/config`), so pulling a new image loses nothing.
+
+### Automatic idle-time updates
+
+`phoniebox-metube-update.timer` runs `/usr/local/sbin/phoniebox-metube-autoupdate`
+daily (randomized offset, `Persistent=true` so a missed run fires after the
+next boot). The update only happens when both idle checks pass:
+
+1. MPD is not playing anything (`mpc status` shows no `[playing]`), and
+2. MeTube reports zero active downloads (`/api/state` `downloadcount == 0`).
+
+The container is only recreated when the pulled image actually changed
+(tracked in `/var/lib/phoniebox-metube/last-pull-image`). Log output goes
+to the journal tag `phoniebox-metube-autoupdate`:
+
+```
+journalctl -t phoniebox-metube-autoupdate
+systemctl list-timers phoniebox-metube-update.timer
+```
