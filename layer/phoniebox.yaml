@@ -23,7 +23,6 @@ mmdebstrap:
     - sudo
     - wget
     - docker.io
-    - docker-compose
   customize-hooks:
     # ------------------------------------------------------------------
     # Network stack: NetworkManager must be the only network manager.

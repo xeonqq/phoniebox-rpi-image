@@ -11,8 +11,8 @@ Type=oneshot
 RemainAfterExit=yes
 ExecStartPre=/bin/mkdir -p /home/phoniebox/metube/config
 ExecStartPre=/bin/chown phoniebox:phoniebox /home/phoniebox/metube/config
-ExecStart=/usr/bin/docker-compose -f /opt/phoniebox-metube/docker-compose.yml up -d
-ExecStop=/usr/bin/docker-compose -f /opt/phoniebox-metube/docker-compose.yml down
+ExecStart=/usr/bin/docker compose -f /opt/phoniebox-metube/docker-compose.yml up -d
+ExecStop=/usr/bin/docker compose -f /opt/phoniebox-metube/docker-compose.yml down
 
 [Install]
 WantedBy=multi-user.target

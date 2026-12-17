@@ -176,3 +176,22 @@ The first-boot log contains the output of every `nmcli` call — if the
 (typical causes: `wlan0` is not managed by NetworkManager, the WiFi
 device does not support AP mode, or the driver is still busy with a
 previous network manager).
+
+## Updating MeTube
+
+MeTube runs as a Docker Compose stack (`/opt/phoniebox-metube/docker-compose.yml`,
+started by `phoniebox-metube.service`). The image ships the Docker CLI plugin
+(`docker compose`, v2) — there is no legacy `docker-compose` v1 binary. To update
+MeTube on a running box:
+
+```
+ssh phoniebox@<box>
+cd /opt/phoniebox-metube
+docker compose pull
+docker compose up -d
+```
+
+`restart: unless-stopped` keeps the container coming back after reboots; the
+downloaded library and MeTube config live outside the container
+(`/home/phoniebox/RPi-Jukebox-RFID/shared/audiofolders` and
+`/home/phoniebox/metube/config`), so pulling a new image loses nothing.
