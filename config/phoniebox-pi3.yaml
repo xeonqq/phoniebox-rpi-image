@@ -68,3 +68,5 @@ packages:
   # NetworkManager at boot (disables networkd, masks iwd).
   - network-manager
   - docker.io
+  - docker-cli
+  - docker-compose

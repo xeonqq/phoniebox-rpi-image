@@ -23,7 +23,12 @@ mmdebstrap:
     - sudo
     - wget
     - curl
+    # trixie split docker.io (daemon only) from docker-cli (the docker
+    # command) and docker-compose (the Compose v2 CLI plugin). All three
+    # are needed: the daemon, the CLI, and `docker compose`.
     - docker.io
+    - docker-cli
+    - docker-compose
   customize-hooks:
     # ------------------------------------------------------------------
     # Network stack: NetworkManager must be the only network manager.
