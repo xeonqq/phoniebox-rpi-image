@@ -10,8 +10,11 @@ mmdebstrap:
     - python3-venv
     - python3-pip
     - python3-dev
+    - python3-socketio
+    - python3-requests
     - build-essential
     - alsa-utils
+    - mpc
     - mpg123
     - ffmpeg
     - iw

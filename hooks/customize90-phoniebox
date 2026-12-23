@@ -22,6 +22,7 @@ chmod 0755 "$ROOTFS/usr/local/sbin/phoniebox-firstboot" \
            "$ROOTFS/usr/local/sbin/phoniebox-wifi-portal" \
            "$ROOTFS/usr/local/sbin/phoniebox-wifi-connect" \
            "$ROOTFS/usr/local/sbin/phoniebox-hotspot" \
+           "$ROOTFS/usr/local/sbin/phoniebox-metube-autoupdate" \
            "$ROOTFS/usr/local/sbin/phoniebox-expand-rootfs"
 
 # Stale byte code from the build host must not end up in the image.
@@ -36,10 +37,11 @@ chroot "$ROOTFS" systemctl enable phoniebox-expand-rootfs.service
 # Docker daemon must run at boot; the MeTube container itself is started by
 # phoniebox-metube.service, which is gated on the existence of the music
 # library dir (created by the Phoniebox installation on first boot).
+chroot "$ROOTFS" docker compose version
 chroot "$ROOTFS" systemctl enable docker.service
 chroot "$ROOTFS" systemctl enable phoniebox-metube.service
 
-# Daily idle-time auto-update of the MeTube image (checks that the
+# Idle-time auto-update of the MeTube image (checks that the
 # jukebox is not playing and MeTube has no active downloads first).
 chroot "$ROOTFS" systemctl enable phoniebox-metube-update.timer
 

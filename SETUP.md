@@ -180,16 +180,22 @@ previous network manager).
 ## Updating MeTube
 
 MeTube runs as a Docker Compose stack (`/opt/phoniebox-metube/docker-compose.yml`,
-started by `phoniebox-metube.service`). The image ships the Docker CLI plugin
-(`docker compose`, v2) — there is no legacy `docker-compose` v1 binary. To update
-MeTube on a running box:
+started by `phoniebox-metube.service`). New images include the Docker CLI and
+Compose v2 plugin (`docker compose`). To repair an older image and update MeTube
+on a running box:
 
 ```
 ssh phoniebox@<box>
 cd /opt/phoniebox-metube
-docker compose pull
-docker compose up -d
+sudo apt update
+sudo apt install docker.io docker-cli docker-compose
+docker compose version
+sudo docker compose pull
+sudo docker compose up -d
 ```
+
+These commands restore manual updates on an older image; they do not install
+the updated automatic updater. That requires an image built with these changes.
 
 `restart: unless-stopped` keeps the container coming back after reboots; the
 downloaded library and MeTube config live outside the container
@@ -198,16 +204,21 @@ downloaded library and MeTube config live outside the container
 
 ### Automatic idle-time updates
 
-`phoniebox-metube-update.timer` runs `/usr/local/sbin/phoniebox-metube-autoupdate`
-daily (randomized offset, `Persistent=true` so a missed run fires after the
-next boot). The update only happens when both idle checks pass:
+`phoniebox-metube-update.timer` checks hourly with a randomized delay, including
+after a missed run. A successful pull is attempted at most once per 24 hours;
+busy or failed checks are retried on the next timer run. The update only happens
+when both idle checks pass:
 
 1. MPD is not playing anything (`mpc status` shows no `[playing]`), and
-2. MeTube reports zero active downloads (`/api/state` `downloadcount == 0`).
+2. MeTube's Socket.IO queue contains no active, queued, or scheduled downloads.
+   Items waiting for the user to press Start do not block updates.
 
-The container is only recreated when the pulled image actually changed
-(tracked in `/var/lib/phoniebox-metube/last-pull-image`). Log output goes
-to the journal tag `phoniebox-metube-autoupdate`:
+The checks are repeated after pulling, before recreating a container whose image
+changed. This reduces, but cannot eliminate, the chance of interrupting activity
+started during the update. MPD being unavailable does not block the update;
+an unavailable or unrecognized MeTube queue does. Successful checks are tracked
+in `/var/lib/phoniebox-metube/last-successful-check`. Log output goes to the
+journal tag `phoniebox-metube-autoupdate`:
 
 ```
 journalctl -t phoniebox-metube-autoupdate
