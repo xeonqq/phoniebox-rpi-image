@@ -202,6 +202,23 @@ downloaded library and MeTube config live outside the container
 (`/home/phoniebox/RPi-Jukebox-RFID/shared/audiofolders` and
 `/home/phoniebox/metube/config`), so pulling a new image loses nothing.
 
+### Audio output: USB speaker, not the headphone jack
+
+The speaker is a USB sound card. On a headless box wireplumber's
+default-sink election picks the Pi's built-in headphone jack
+(bcm2835) instead, and MPD then plays silently into the jack while the
+USB speaker sits idle (the "music is playing but there is no sound"
+symptom). The image ships
+`/etc/wireplumber/wireplumber.conf.d/99-phoniebox-default-sink.conf`,
+which gives any `alsa_output.usb-*` sink a high session priority so the
+USB speaker always wins the default-sink election. The rule matches any
+USB card, so a different speaker model or a USB re-enumeration keeps
+working. To inspect the current routing on the box:
+
+```
+wpctl status          # sinks, the * marks the default
+```
+
 ### Automatic idle-time updates
 
 `phoniebox-metube-update.timer` checks hourly with a randomized delay, including
