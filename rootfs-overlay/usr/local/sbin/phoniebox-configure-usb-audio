@@ -90,7 +90,16 @@ def main():
     audio_config.secondary = None
     audio_config.toggle_on_connect = False
     run_configure_audio.configure_jukebox(audio_config)
-    print(f"Configured Jukebox primary output: {sink.name}")
+    # Also record the output mode so jukebox-daemon resolves the USB sink
+    # dynamically on every start (any USB speaker model works) and the Web App
+    # shows "USB speaker" as the selected audio output method.
+    import jukebox.cfghandler
+    cfg = jukebox.cfghandler.get_handler('juke')
+    cfg.load(settings_file)
+    with cfg:
+        cfg.setn('pulse', 'audio_mode', value='usb')
+    cfg.save()
+    print(f"Configured Jukebox primary output: {sink.name} (mode: usb)")
     return 0
 
 

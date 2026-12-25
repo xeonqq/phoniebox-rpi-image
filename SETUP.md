@@ -212,14 +212,22 @@ flash, without any manual command-line step:
    in `/boot/firmware/config.txt`, kept off by `DISABLE_ONBOARD_AUDIO=true`
    in `preseed.env`). No bcm2835 sink exists, so PipeWire/WirePlumber cannot
    elect it as the default.
-2. **The Jukebox primary output is bound to the USB sink during first-boot
-   installation.** `/usr/local/sbin/phoniebox-configure-usb-audio` detects any
+2. **The Jukebox output mode is set to `usb` during first-boot installation.**
+   `/usr/local/sbin/phoniebox-configure-usb-audio` detects any
    `alsa_output.usb-*` sink with `pulsectl`, sets it as the current default
-   sink, and writes it into `pulse.outputs.primary.pulse_sink_name` in
-   `/home/phoniebox/RPi-Jukebox-RFID/shared/settings/jukebox.yaml` via the
-   official audio configuration routine (`run_configure_audio.py`). On every
-   start `jukebox-daemon` calls `set_output(0)`, which sets the system default
-   sink (used by MPD's `type "pulse"` output) to that primary output.
+   sink, and stores `pulse.audio_mode: usb` in
+   `/home/phoniebox/RPi-Jukebox-RFID/shared/settings/jukebox.yaml` (via the
+   official audio configuration routine `run_configure_audio.py`). On every
+   start `jukebox-daemon` dynamically resolves the USB sink for that mode and
+   calls `set_output(0)`, which sets the system default sink (used by MPD's
+   `type "pulse"` output) to it — so swapping to a different USB speaker needs
+   no re-configuration.
+
+In the Web App under **Settings → Audio → Audio output method** you can switch
+between **USB speaker**, **Built-in headphone jack**, **Bluetooth device** and
+**Automatic**. Choosing the built-in jack re-enables onboard audio in
+`/boot/firmware/config.txt` and requires a reboot; the Web App offers a
+"Reboot now" button for that.
 
 A WirePlumber `priority.session` rule is deliberately **not** used: it only
 affects the initial election, while WirePlumber gives an already configured
