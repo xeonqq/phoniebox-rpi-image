@@ -188,6 +188,14 @@ install() {
         log "Seeded empty RFID card database '${SETTINGS_PATH}/cards.yaml'"
     fi
     setup_mpd
+    # Bind the Jukebox primary audio output to the USB sound card and set it as
+    # the current session's default sink. setup_jukebox_core created the venv
+    # (with pulsectl) and shared/settings/jukebox.yaml above.
+    if [ -x /usr/local/sbin/phoniebox-configure-usb-audio ]; then
+        log "Configuring USB audio output"
+        /usr/local/sbin/phoniebox-configure-usb-audio "${INSTALLATION_PATH}" || \
+            log "WARNING: USB audio configuration failed"
+    fi
     setup_samba
     setup_jukebox_webapp
     if [ "${ENABLE_WEBAPP}" = true ]; then

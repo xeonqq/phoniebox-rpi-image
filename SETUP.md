@@ -204,20 +204,39 @@ downloaded library and MeTube config live outside the container
 
 ### Audio output: USB speaker, not the headphone jack
 
-The speaker is a USB sound card. On a headless box wireplumber's
-default-sink election picks the Pi's built-in headphone jack
-(bcm2835) instead, and MPD then plays silently into the jack while the
-USB speaker sits idle (the "music is playing but there is no sound"
-symptom). The image ships
-`/etc/wireplumber/wireplumber.conf.d/99-phoniebox-default-sink.conf`,
-which gives any `alsa_output.usb-*` sink a high session priority so the
-USB speaker always wins the default-sink election. The rule matches any
-USB card, so a different speaker model or a USB re-enumeration keeps
-working. To inspect the current routing on the box:
+The speaker is a USB sound card and the Pi's built-in headphone jack
+(bcm2835) is unused. Two things make USB the default output on a fresh
+flash, without any manual command-line step:
+
+1. **The headphone jack is disabled at build time** (`dtparam=audio=off`
+   in `/boot/firmware/config.txt`, kept off by `DISABLE_ONBOARD_AUDIO=true`
+   in `preseed.env`). No bcm2835 sink exists, so PipeWire/WirePlumber cannot
+   elect it as the default.
+2. **The Jukebox primary output is bound to the USB sink during first-boot
+   installation.** `/usr/local/sbin/phoniebox-configure-usb-audio` detects any
+   `alsa_output.usb-*` sink with `pulsectl`, sets it as the current default
+   sink, and writes it into `pulse.outputs.primary.pulse_sink_name` in
+   `/home/phoniebox/RPi-Jukebox-RFID/shared/settings/jukebox.yaml` via the
+   official audio configuration routine (`run_configure_audio.py`). On every
+   start `jukebox-daemon` calls `set_output(0)`, which sets the system default
+   sink (used by MPD's `type "pulse"` output) to that primary output.
+
+A WirePlumber `priority.session` rule is deliberately **not** used: it only
+affects the initial election, while WirePlumber gives an already configured
+default (`default.configured.audio.sink`) a +30000 priority bonus, so the
+Jukebox daemon (or a manual `wpctl set-default`) would always override it.
+
+To inspect the current routing on the box:
 
 ```
 wpctl status          # sinks, the * marks the default
 ```
+
+If you swap to a different USB speaker with a different sink name, re-run
+`sudo -u phoniebox /usr/local/sbin/phoniebox-configure-usb-audio` (or the
+Jukebox audio configuration tool
+`~/RPi-Jukebox-RFID/installation/components/setup_configure_audio.sh` for
+manual output selection).
 
 ### Automatic idle-time updates
 

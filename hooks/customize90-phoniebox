@@ -15,9 +15,21 @@ if [ ! -d "$ROOTFS/opt/Phoniebox/.git" ]; then
         /opt/Phoniebox
 fi
 
+# The speaker is a USB sound card; the Pi's built-in headphone jack (bcm2835)
+# is unused. Disable it in the firmware config so the jack sink does not exist
+# at all: WirePlumber cannot elect it as default sink and the Jukebox cannot
+# freeze it as its primary output on first start.
+BOOT_CONFIG="$ROOTFS/boot/firmware/config.txt"
+if grep -q '^dtparam=audio=' "$BOOT_CONFIG"; then
+    sed -i 's/^dtparam=audio=.*/dtparam=audio=off/' "$BOOT_CONFIG"
+else
+    printf '\n# Onboard audio off: the Phoniebox speaker is a USB sound card\ndtparam=audio=off\n' >> "$BOOT_CONFIG"
+fi
+
 # Exec bits can get lost depending on how the overlay is applied.
 chmod 0755 "$ROOTFS/usr/local/sbin/phoniebox-firstboot" \
            "$ROOTFS/usr/local/sbin/phoniebox-install-unattended" \
+           "$ROOTFS/usr/local/sbin/phoniebox-configure-usb-audio" \
            "$ROOTFS/usr/local/sbin/phoniebox-wifi-setup" \
            "$ROOTFS/usr/local/sbin/phoniebox-wifi-portal" \
            "$ROOTFS/usr/local/sbin/phoniebox-wifi-connect" \
